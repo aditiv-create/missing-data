@@ -1,0 +1,12 @@
+# Brief doc — keep this private, not in the public repo
+MissingData_v4.docx
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Editor
+.vscode/
+*.swp
+*.swo

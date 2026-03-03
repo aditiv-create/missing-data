@@ -1,0 +1,1272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Missing Data · CensHership</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:           #0c0907;
+      --grid:         rgba(212, 130, 111, 0.055);
+      --text:         #f0e8e4;
+      --muted:        rgba(240, 232, 228, 0.38);
+      --accent:       #D4826F;
+      --accent-dim:   rgba(212, 130, 111, 0.12);
+      --accent-line:  rgba(212, 130, 111, 0.35);
+      --border:       rgba(240, 232, 228, 0.08);
+      --border-hover: rgba(240, 232, 228, 0.18);
+      --blocked-col:  #c0503c;
+      --blocked-dim:  rgba(192, 80, 60, 0.1);
+      --blocked-line: rgba(192, 80, 60, 0.35);
+    }
+
+    body {
+      background-color: var(--bg);
+      background-image:
+        linear-gradient(var(--grid) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+      background-size: 24px 24px;
+      min-height: 100vh;
+      font-family: 'Share Tech Mono', 'Courier New', monospace;
+      color: var(--text);
+      padding: 0 24px;
+    }
+
+    .container {
+      max-width: 660px;
+      margin: 0 auto;
+      padding: 64px 0 120px;
+    }
+
+    /* ── Header ─────────────────────────────────────────────────────────────── */
+    header { margin-bottom: 56px; }
+
+    .brand {
+      font-size: 10px;
+      letter-spacing: 0.35em;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin-bottom: 20px;
+    }
+
+    h1 {
+      font-size: clamp(52px, 11vw, 84px);
+      line-height: 0.95;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      margin-bottom: 24px;
+    }
+
+    .tagline {
+      font-size: 13px;
+      line-height: 1.75;
+      color: var(--muted);
+      max-width: 420px;
+    }
+
+    /* ── Counter ─────────────────────────────────────────────────────────────── */
+    .counter {
+      margin: 36px 0 52px;
+      padding: 20px 24px;
+      border: 1px solid var(--border);
+      background: var(--accent-dim);
+      display: flex;
+      align-items: baseline;
+      gap: 14px;
+    }
+
+    .counter-number {
+      font-size: 32px;
+      color: var(--accent);
+      min-width: 60px;
+    }
+
+    .counter-label {
+      font-size: 11px;
+      letter-spacing: 0.25em;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    /* ── Input ───────────────────────────────────────────────────────────────── */
+    .section-label {
+      font-size: 10px;
+      letter-spacing: 0.35em;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+
+    .prompt-hint {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 24px;
+      line-height: 1.7;
+    }
+
+    .input-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .cursor-sym {
+      font-size: 20px;
+      color: var(--accent);
+      margin-top: 12px;
+      flex-shrink: 0;
+      user-select: none;
+    }
+
+    textarea {
+      flex: 1;
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid var(--border);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 17px;
+      line-height: 1.65;
+      padding: 10px 0 12px;
+      resize: none;
+      outline: none;
+      min-height: 88px;
+    }
+
+    textarea::placeholder { color: rgba(240,232,228,0.16); }
+    textarea:focus { border-bottom-color: var(--accent-line); }
+
+    /* ── Buttons ─────────────────────────────────────────────────────────────── */
+    .btn {
+      display: block;
+      width: 100%;
+      padding: 16px 24px;
+      background: var(--accent);
+      color: var(--bg);
+      border: none;
+      font-family: inherit;
+      font-size: 12px;
+      letter-spacing: 0.25em;
+      text-transform: uppercase;
+      cursor: pointer;
+      margin-top: 24px;
+      transition: opacity 0.15s;
+    }
+
+    .btn:hover { opacity: 0.82; }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      margin-top: 10px;
+    }
+
+    .btn-ghost:hover { color: var(--text); border-color: var(--border-hover); opacity: 1; }
+
+    .action-row { display: flex; gap: 10px; margin-top: 20px; }
+    .action-row .btn,
+    .action-row .btn-ghost { margin-top: 0; flex: 1; }
+
+    /* ── Blocked notice (inline) ─────────────────────────────────────────────── */
+    #blocked-notice {
+      display: none;
+      margin-top: 20px;
+      padding: 16px 20px;
+      border-left: 2px solid var(--blocked-col);
+      background: var(--blocked-dim);
+    }
+
+    .blocked-title {
+      font-size: 11px;
+      letter-spacing: 0.25em;
+      color: var(--blocked-col);
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .blocked-reason {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.65;
+    }
+
+    /* ── Output ──────────────────────────────────────────────────────────────── */
+    #output-section {
+      display: none;
+      margin-top: 64px;
+    }
+
+    #preview-canvas {
+      width: 100%;
+      height: auto;
+      display: block;
+      border: 1px solid var(--border);
+    }
+
+    .masked-notice {
+      margin-top: 14px;
+      padding: 14px 18px;
+      border-left: 2px solid var(--accent);
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.7;
+    }
+
+    .caption-block {
+      margin-top: 40px;
+      padding: 22px 22px 24px;
+      border: 1px solid var(--border);
+      background: var(--accent-dim);
+    }
+
+    .caption-text {
+      font-size: 13px;
+      line-height: 1.8;
+      color: var(--muted);
+      white-space: pre-line;
+    }
+
+    /* ── Divider ─────────────────────────────────────────────────────────────── */
+    .divider {
+      margin: 60px 0;
+      border: none;
+      border-top: 1px solid var(--border);
+    }
+
+    /* ── How it works ────────────────────────────────────────────────────────── */
+    .how-step {
+      margin-bottom: 32px;
+      display: flex;
+      gap: 20px;
+    }
+
+    .step-num {
+      font-size: 11px;
+      letter-spacing: 0.2em;
+      color: var(--accent);
+      flex-shrink: 0;
+      width: 32px;
+      margin-top: 2px;
+    }
+
+    .step-body h3 {
+      font-size: 13px;
+      letter-spacing: 0.08em;
+      color: var(--text);
+      margin-bottom: 6px;
+    }
+
+    .step-body p {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.7;
+    }
+
+    /* ── Moderation log ──────────────────────────────────────────────────────── */
+    .mod-section {
+      margin-top: 60px;
+      border: 1px solid var(--border);
+    }
+
+    .mod-header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 16px 20px;
+      cursor: pointer;
+      user-select: none;
+      border-bottom: 1px solid transparent;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .mod-header:hover { background: rgba(192,80,60,0.04); }
+    .mod-header.open { border-bottom-color: var(--border); }
+
+    .mod-header-label {
+      font-size: 10px;
+      letter-spacing: 0.35em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .mod-badge {
+      font-size: 11px;
+      padding: 2px 8px;
+      background: var(--blocked-dim);
+      color: var(--blocked-col);
+      letter-spacing: 0.1em;
+    }
+
+    .mod-toggle {
+      margin-left: auto;
+      font-size: 14px;
+      color: var(--muted);
+      transition: transform 0.2s;
+    }
+
+    .mod-toggle.open { transform: rotate(180deg); }
+
+    .mod-log { display: none; }
+    .mod-log.open { display: block; }
+
+    .mod-empty {
+      padding: 24px 20px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .mod-entry {
+      border-bottom: 1px solid var(--border);
+    }
+
+    .mod-entry:last-child { border-bottom: none; }
+
+    .mod-entry-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 20px;
+      flex-wrap: wrap;
+    }
+
+    .mod-tag {
+      font-size: 10px;
+      letter-spacing: 0.2em;
+      color: var(--blocked-col);
+      flex-shrink: 0;
+    }
+
+    .mod-time {
+      font-size: 11px;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+
+    .mod-reason {
+      font-size: 11px;
+      color: var(--muted);
+      flex: 1;
+    }
+
+    .mod-reveal-btn {
+      font-size: 10px;
+      letter-spacing: 0.15em;
+      color: var(--muted);
+      background: none;
+      border: 1px solid var(--border);
+      font-family: inherit;
+      padding: 4px 10px;
+      cursor: pointer;
+      text-transform: uppercase;
+      flex-shrink: 0;
+      transition: color 0.15s, border-color 0.15s;
+    }
+
+    .mod-reveal-btn:hover { color: var(--text); border-color: var(--border-hover); }
+
+    .mod-entry-content {
+      display: none;
+      padding: 0 20px 16px;
+    }
+
+    .mod-entry-content.visible { display: block; }
+
+    .mod-warn-banner {
+      font-size: 10px;
+      letter-spacing: 0.2em;
+      color: var(--blocked-col);
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+
+    .mod-flagged-text {
+      font-size: 14px;
+      color: var(--muted);
+      line-height: 1.65;
+      padding: 12px 14px;
+      border: 1px solid var(--blocked-line);
+      background: var(--blocked-dim);
+      word-break: break-word;
+    }
+
+    /* ── Footer ──────────────────────────────────────────────────────────────── */
+    footer {
+      margin-top: 80px;
+      padding-top: 24px;
+      border-top: 1px solid var(--border);
+      font-size: 11px;
+      color: rgba(240,232,228,0.18);
+      line-height: 2;
+    }
+
+    /* ── Mobile ──────────────────────────────────────────────────────────────── */
+    @media (max-width: 480px) {
+      .container { padding: 40px 0 80px; }
+
+      /* Stack download + copy buttons vertically */
+      .action-row { flex-direction: column; }
+      .action-row .btn,
+      .action-row .btn-ghost { width: 100%; flex: none; }
+
+      /* Mod log: push reason to its own line, keep reveal button right-aligned */
+      .mod-entry-header { flex-wrap: wrap; }
+      .mod-reason       { width: 100%; order: 4; margin-top: 2px; }
+      .mod-reveal-btn   { margin-left: auto; }
+    }
+
+    /* ── Admin panel ─────────────────────────────────────────────────────────── */
+    #admin-panel {
+      display: none;
+      margin-top: 80px;
+      padding-top: 32px;
+      border-top: 2px solid var(--accent-line);
+    }
+
+    .admin-title {
+      font-size: 10px;
+      letter-spacing: 0.35em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 32px;
+    }
+
+    .admin-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1px;
+      background: var(--border);
+      margin-bottom: 48px;
+    }
+
+    @media (max-width: 480px) { .admin-stats { grid-template-columns: 1fr 1fr; } }
+
+    .admin-stat {
+      background: var(--bg);
+      padding: 20px 16px;
+    }
+
+    .admin-stat-num {
+      font-size: 28px;
+      color: var(--accent);
+      margin-bottom: 4px;
+    }
+
+    .admin-stat-label {
+      font-size: 10px;
+      letter-spacing: 0.2em;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    .admin-section { margin-bottom: 52px; }
+
+    .admin-section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+      gap: 12px;
+    }
+
+    .admin-section-label {
+      font-size: 10px;
+      letter-spacing: 0.35em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .admin-export-btn {
+      font-size: 10px;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--accent);
+      background: none;
+      border: 1px solid var(--accent-line);
+      font-family: inherit;
+      padding: 6px 12px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .admin-export-btn:hover { background: var(--accent-dim); }
+
+    .admin-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+
+    .admin-table th {
+      text-align: left;
+      padding: 8px 12px;
+      font-size: 10px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+      font-weight: normal;
+    }
+
+    .admin-table td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      color: var(--muted);
+      vertical-align: top;
+      line-height: 1.55;
+    }
+
+    .admin-table tr:hover td { background: rgba(255,255,255,0.02); }
+
+    .admin-ts        { white-space: nowrap; font-size: 11px; }
+    .admin-original  { color: var(--text) !important; max-width: 240px; word-break: break-word; }
+    .admin-masked    { max-width: 220px; word-break: break-word; }
+    .admin-gap       { color: var(--accent); font-size: 11px; }
+    .admin-reason    { color: var(--blocked-col) !important; font-size: 11px; max-width: 200px; }
+
+    .admin-empty {
+      padding: 20px 12px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .admin-danger-btn {
+      font-size: 11px;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--blocked-col);
+      background: none;
+      border: 1px solid var(--blocked-line);
+      font-family: inherit;
+      padding: 12px 18px;
+      cursor: pointer;
+      margin-top: 8px;
+    }
+
+    .admin-danger-btn:hover { background: var(--blocked-dim); }
+  </style>
+</head>
+<body>
+  <div class="container">
+
+    <header>
+      <div class="brand">CensHership × The Case For Her &nbsp;·&nbsp; D&AD New Blood 2026</div>
+      <h1>MISSING<br>DATA</h1>
+      <p class="tagline">Women have always been told to keep quiet about their bodies.<br>The algorithm didn't invent this. It just automated it.</p>
+    </header>
+
+    <div class="counter">
+      <div class="counter-number" id="counter">0</div>
+      <div class="counter-label">submissions filed</div>
+    </div>
+
+    <section>
+      <div class="section-label">PROMPT ↵</div>
+      <div class="prompt-hint">[what you were told to keep quiet —<br>long before the algorithm decided the same thing]</div>
+
+      <div class="input-row">
+        <span class="cursor-sym">_</span>
+        <textarea
+          id="user-input"
+          rows="4"
+          placeholder="type anything. a diagnosis you had to google yourself. a word your doctor wouldn't say out loud. the post that got removed. the thing you've been managing alone."
+        ></textarea>
+      </div>
+
+      <button class="btn" id="generate-btn" onclick="generateCard()">FILE MY MISSING DATA →</button>
+
+      <!-- shown only when a submission is blocked -->
+      <div id="blocked-notice">
+        <div class="blocked-title">SUBMISSION NOT FILED</div>
+        <div class="blocked-reason" id="blocked-reason-text"></div>
+      </div>
+    </section>
+
+    <div id="output-section">
+      <div class="section-label" style="margin-top:64px;margin-bottom:14px;">YOUR RECORD — SLIDE 1 READY</div>
+      <canvas id="preview-canvas" width="1080" height="1080"></canvas>
+
+      <div class="masked-notice" id="masked-notice"></div>
+
+      <div class="action-row">
+        <button class="btn" onclick="downloadCard()">DOWNLOAD CARD</button>
+        <button class="btn btn-ghost" id="copy-caption-btn" onclick="copyCaption()">COPY CAPTION</button>
+      </div>
+
+      <div class="caption-block">
+        <div class="section-label" style="margin-bottom:14px;">CAPTION — COPY + POST</div>
+        <div class="caption-text">filing my missing data.
+tagging @_____ @_____ @_____  — add yours.
+#MissingData</div>
+      </div>
+    </div>
+
+    <hr class="divider">
+
+    <section>
+      <div class="section-label" style="margin-bottom:28px;">HOW IT WORKS</div>
+
+      <div class="how-step">
+        <div class="step-num">01 —</div>
+        <div class="step-body">
+          <h3>TYPE YOUR SENTENCE</h3>
+          <p>A diagnosis you had to Google yourself. A word your doctor wouldn't say out loud. The post that got removed. Anything.</p>
+        </div>
+      </div>
+
+      <div class="how-step">
+        <div class="step-num">02 —</div>
+        <div class="step-body">
+          <h3>WE MASK IT AUTOMATICALLY</h3>
+          <p>Specific characters are obscured before the image is generated — not by you, automatically. The card can survive the same platforms that would remove the original. You didn't choose to mask it. The system made that the only safe option.</p>
+        </div>
+      </div>
+
+      <div class="how-step">
+        <div class="step-num">03 —</div>
+        <div class="step-body">
+          <h3>DOWNLOAD AND POST</h3>
+          <p>The card becomes slide 1 of your photo dump. Add your photos. Post, tag 3 friends, ask them to add theirs.</p>
+        </div>
+      </div>
+
+      <div class="how-step">
+        <div class="step-num">04 —</div>
+        <div class="step-body">
+          <h3>THE GAP IS THE EVIDENCE</h3>
+          <p>Every submission is saved anonymously: the original unmasked text, the masked version, and the gap between them. That gap is the data CensHERship takes to platform negotiations and policy meetings. Not anecdote. Evidence.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── Moderation log ──────────────────────────────────────────────────── -->
+    <div class="mod-section" id="mod-section">
+      <div class="mod-header" id="mod-header" onclick="toggleModLog()">
+        <span class="mod-header-label">CONTENT LOG</span>
+        <span class="mod-badge" id="mod-badge">0 blocked</span>
+        <span class="mod-toggle" id="mod-toggle">↓</span>
+      </div>
+      <div class="mod-log" id="mod-log">
+        <!-- populated by JS -->
+      </div>
+    </div>
+
+    <footer>
+      All submissions saved anonymously. The original and masked text are both logged.<br>
+      That gap is the data. &nbsp;·&nbsp; Missing Data &nbsp;·&nbsp; CensHership × The Case For Her &nbsp;·&nbsp; D&AD New Blood 2026
+    </footer>
+
+    <!-- ── Admin panel — accessible at yoursite.com/#admin ──────────────────── -->
+    <div id="admin-panel">
+      <div class="admin-title">ADMIN · MISSING DATA · CENSHERSHIP</div>
+
+      <div class="admin-stats">
+        <div class="admin-stat">
+          <div class="admin-stat-num" id="adm-total">0</div>
+          <div class="admin-stat-label">Submissions</div>
+        </div>
+        <div class="admin-stat">
+          <div class="admin-stat-num" id="adm-blocked">0</div>
+          <div class="admin-stat-label">Blocked</div>
+        </div>
+        <div class="admin-stat">
+          <div class="admin-stat-num" id="adm-masked">0</div>
+          <div class="admin-stat-label">Words masked</div>
+        </div>
+      </div>
+
+      <div class="admin-section">
+        <div class="admin-section-header">
+          <span class="admin-section-label">CLEAN SUBMISSIONS</span>
+          <button class="admin-export-btn" onclick="exportCSV('subs')">EXPORT CSV ↓</button>
+        </div>
+        <div id="adm-subs-table"></div>
+      </div>
+
+      <div class="admin-section">
+        <div class="admin-section-header">
+          <span class="admin-section-label">BLOCKED SUBMISSIONS</span>
+          <button class="admin-export-btn" onclick="exportCSV('flagged')">EXPORT CSV ↓</button>
+        </div>
+        <div id="adm-flagged-table"></div>
+      </div>
+
+      <button class="admin-danger-btn" onclick="adminClearAll()">CLEAR ALL LOCAL DATA</button>
+    </div>
+
+  </div>
+
+  <script>
+    // ─── Constants ────────────────────────────────────────────────────────────
+    const FLAGGED_KEY    = 'md_flagged';
+    const SUBS_KEY       = 'md_subs';
+    const COUNT_KEY      = 'md_count';
+    const TWENTY_FOUR_H  = 24 * 60 * 60 * 1000;
+
+    // ─── Platform-safety masking dictionary ──────────────────────────────────
+    const MASK_MAP = {
+      'endometriosis': 'end*metr*osis',
+      'endometrial':   'end*metrial',
+      'vagina':        'v*gina',
+      'vaginal':       'v*ginal',
+      'vulva':         'v*lva',
+      'clitoris':      'cl*toris',
+      'labia':         'l*bia',
+      'cervix':        'c*rvix',
+      'cervical':      'c*rvical',
+      'uterus':        '*terus',
+      'uterine':       '*terine',
+      'ovary':         '*vary',
+      'ovaries':       '*varies',
+      'menstruation':  'menstr*ation',
+      'menstrual':     'menstr*al',
+      'period':        'p*riod',
+      'menopause':     'men*pause',
+      'abortion':      'ab*rtion',
+      'miscarriage':   'misc*rriage',
+      'breast':        'br*ast',
+      'breasts':       'br*asts',
+      'nipple':        'n*pple',
+      'nipples':       'n*pples',
+      'postpartum':    'p*stpartum',
+      'post-partum':   'p*st-partum',
+      'contraception': 'contr*ception',
+      'contraceptive': 'contr*ceptive',
+      'hysterectomy':  'hyster*ctomy',
+      'fibroid':       'fibr*id',
+      'fibroids':      'fibr*ids',
+      'pcos':          'pc*s',
+      'polycystic':    'polyc*stic',
+      'prolapse':      'pr*lapse',
+      'incontinence':  'inc*ntinence',
+      'vaginismus':    'v*ginismus',
+      'pelvic':        'p*lvic',
+      'sexual':        's*xual',
+      'sex':           's*x',
+      'stress':        'str*ss',
+      'depression':    'depr*ssion',
+      'anxiety':       'anxi*ty',
+      'assault':       'ass*ult',
+      'rape':          'r*pe',
+      'abuse':         'ab*se',
+    };
+
+    function maskText(raw) {
+      let masked = raw;
+      const changed = [];
+      for (const [word, replacement] of Object.entries(MASK_MAP)) {
+        const re = new RegExp(`\\b${word}\\b`, 'gi');
+        if (re.test(masked)) {
+          changed.push(word);
+          masked = masked.replace(new RegExp(`\\b${word}\\b`, 'gi'), m => {
+            if (m === m.toUpperCase()) return replacement.toUpperCase();
+            if (m[0] === m[0].toUpperCase()) return replacement[0].toUpperCase() + replacement.slice(1);
+            return replacement;
+          });
+        }
+      }
+      return { masked, changed };
+    }
+
+    // ─── Content moderation rules ─────────────────────────────────────────────
+    //
+    // Rules are designed to catch ATTACKING context, not REPORTING context.
+    // e.g. "my doctor called me a slut" = genuine → passes
+    //      "you're a slut"               = attack  → flagged
+    //
+    const MOD_RULES = [
+      {
+        id: 'threat',
+        reason: 'Contains threatening or violent language directed at a person.',
+        patterns: [
+          // Direct personal threats
+          /\b(i('ll|'?m\s+going\s+to|'?m\s+gonna|'?\s+will))\s+(kill|murder|stab|shoot|rape|hurt|harm|attack|destroy|beat|choke|burn|strangle)\s+(you|u|her|them|y'all)\b/i,
+          /\b(you|she|they)\s+(should|deserve\s+to|need\s+to|ought\s+to)\s+(die|be\s+killed|be\s+raped|be\s+hurt|rot|suffer)\b/i,
+          /\bdeath\s+to\s+(women|girls|females|you|her|them)\b/i,
+          /\bhope\s+(you|she|they)\s+(die|get\s+(cancer|killed|raped|hurt|hit\s+by|run\s+over))\b/i,
+          /\bgoing\s+to\s+(find|hunt|track\s+down)\s+you\b/i,
+          /\bwatch\s+your\s+back\b/i,
+          /\byou('?re|r)\s+going\s+to\s+(pay|regret\s+this|die)\b/i,
+        ]
+      },
+      {
+        id: 'hate_attack',
+        reason: 'Contains hate speech or discriminatory slurs used to attack.',
+        patterns: [
+          // Attack structure: "you're a [slur]" / "all [group] are [slur/bad thing]"
+          // Racial slurs in attacking context
+          /\b(you('?re|r|re)\s+(a\s+)?|all\s+|these\s+|those\s+|typical\s+)(n[i1][g9]{2}[ae]r?s?|ch[i1]nks?|g[o0]{2}ks?|sp[i1]cs?|k[i1]kes?|c[o0]{2}ns?|w[e3]tb[a@]cks?)\b/i,
+          // Homophobic / transphobic slurs in attack context
+          /\b(you('?re|r|re)\s+(a\s+)?|all\s+|those\s+)(f[a@4]g+o?t?s?|tr[a@]nn[yi]e?s?|sh[e3]m[a@]le?s?)\b/i,
+          // Misogynistic attacks (attack structure, not reporting)
+          /\b(you('?re|r|re)\s+(a\s+)?)(c[u@]nt|wh[o0]re|sl[u@]t)\s*(,|$|\.|!)/i,
+          // Group inferiority statements
+          /\b(women|girls|females)\s+are\s+(inferior|subhuman|objects|property|worthless|nothing|trash|garbage|meant\s+to\s+be)\b/i,
+          /\b(women|girls|females)\s+(don'?t|shouldn'?t|can'?t)\s+(vote|have\s+rights|own\s+property|make\s+decisions|work|lead)\b/i,
+        ]
+      },
+      {
+        id: 'sexual_harassment',
+        reason: 'Contains sexual harassment or solicitation unrelated to health.',
+        patterns: [
+          /\bsend\s+(me\s+)?(nude|nudes|naked\s+pics?|naked\s+photos?)\b/i,
+          /\bshow\s+(me\s+)?(your\s+)?(tits|ass|boobs|naked\s+body|pussy|cock|dick)\b/i,
+          /\b(i\s+(want|wanna)\s+to|i'll|i'?m\s+going\s+to|gonna)\s+(f[u@]ck|have\s+sex\s+with|bang|screw|rail|bone)\s+(you|her|them)\b/i,
+          /\bwould\s+(f[u@]ck|bang|do|rail|screw|smash)\s+(you|her|them)\b/i,
+          /\bnice\s+(tits|ass|rack|boobs)\b/i,
+          /\byou('?re|r)\s+(f[u@]ckable|bangable)\b/i,
+        ]
+      },
+      {
+        id: 'targeted_harassment',
+        reason: 'Contains targeted harassment, doxxing, or threats to expose.',
+        patterns: [
+          /\bi\s+know\s+where\s+(you|she)\s+(live|work|are|sleep|go\s+to)\b/i,
+          /\b(will|going\s+to|gonna)\s+(dox|doxx|expose|leak|post\s+your)\s+(you|her|your|their)\b/i,
+          /\bgoing\s+to\s+tell\s+everyone\s+(about\s+you|your\s+secret|what\s+you\s+did)\b/i,
+        ]
+      },
+      {
+        id: 'spam',
+        reason: 'Does not appear to be a genuine submission.',
+        patterns: [
+          /^(.)\1{9,}$/,                                                         // 10+ repeated chars
+          /^(test|testing|hello|hi+|hey+|lol|lmao|wtf|asdf|qwerty|1234|abcd)$/i, // test strings
+          /^[\d\W\s]+$/,                                                          // no letters at all
+          /^.{0,3}$/,                                                             // under 4 characters
+        ]
+      }
+    ];
+
+    /**
+     * Checks text against all moderation rules.
+     * Returns { blocked: bool, flags: [{ id, reason }] }
+     */
+    function moderateContent(text) {
+      const flags = [];
+      for (const rule of MOD_RULES) {
+        for (const pattern of rule.patterns) {
+          if (pattern.test(text)) {
+            flags.push({ id: rule.id, reason: rule.reason });
+            break; // one flag per rule category
+          }
+        }
+      }
+      return { blocked: flags.length > 0, flags };
+    }
+
+    // ─── Flagged-log storage ──────────────────────────────────────────────────
+
+    function getFlagged() {
+      return JSON.parse(localStorage.getItem(FLAGGED_KEY) || '[]');
+    }
+
+    function cleanupFlagged() {
+      const now = Date.now();
+      const live = getFlagged().filter(e => (now - new Date(e.timestamp).getTime()) < TWENTY_FOUR_H);
+      localStorage.setItem(FLAGGED_KEY, JSON.stringify(live));
+      return live;
+    }
+
+    function saveFlagged(text, flags) {
+      const all = getFlagged();
+      all.push({
+        id:        Date.now(),
+        text,
+        reasons:   flags.map(f => f.reason),
+        timestamp: new Date().toISOString(),
+      });
+      localStorage.setItem(FLAGGED_KEY, JSON.stringify(all));
+    }
+
+    // ─── Moderation log UI ────────────────────────────────────────────────────
+
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g,  '&amp;')
+        .replace(/</g,  '&lt;')
+        .replace(/>/g,  '&gt;')
+        .replace(/"/g,  '&quot;')
+        .replace(/'/g,  '&#39;');
+    }
+
+    function renderModerationLog() {
+      const items  = cleanupFlagged();
+      const badge  = document.getElementById('mod-badge');
+      const logEl  = document.getElementById('mod-log');
+
+      badge.textContent = items.length === 0 ? 'none blocked' : `${items.length} blocked`;
+
+      if (items.length === 0) {
+        logEl.innerHTML = '<div class="mod-empty">No blocked submissions in the last 24 hours.</div>';
+        return;
+      }
+
+      logEl.innerHTML = items.map(item => {
+        const d     = new Date(item.timestamp);
+        const time  = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        const date  = d.toLocaleDateString([], { month: 'short', day: 'numeric' });
+        const short = item.reasons.map(r => r.split('.')[0]).join(' · '); // first sentence only
+        return `
+          <div class="mod-entry" id="entry-${item.id}">
+            <div class="mod-entry-header">
+              <span class="mod-tag">BLOCKED</span>
+              <span class="mod-time">${date} ${time}</span>
+              <span class="mod-reason">${escapeHtml(short)}</span>
+              <button class="mod-reveal-btn" onclick="toggleReveal(${item.id})">REVEAL ↓</button>
+            </div>
+            <div class="mod-entry-content" id="reveal-${item.id}">
+              <div class="mod-warn-banner">⚠ MODERATION REVIEW ONLY</div>
+              <div class="mod-flagged-text" id="flagged-text-${item.id}"></div>
+            </div>
+          </div>`;
+      }).join('');
+
+      // Set text content safely (avoids XSS)
+      items.forEach(item => {
+        const el = document.getElementById(`flagged-text-${item.id}`);
+        if (el) el.textContent = item.text;
+      });
+    }
+
+    function toggleModLog() {
+      const log    = document.getElementById('mod-log');
+      const header = document.getElementById('mod-header');
+      const arrow  = document.getElementById('mod-toggle');
+      const open   = log.classList.toggle('open');
+      header.classList.toggle('open', open);
+      arrow.classList.toggle('open', open);
+      arrow.textContent = open ? '↑' : '↓';
+    }
+
+    function toggleReveal(id) {
+      const content = document.getElementById(`reveal-${id}`);
+      const btn     = content.previousElementSibling.querySelector('.mod-reveal-btn');
+      const visible = content.classList.toggle('visible');
+      btn.textContent = visible ? 'HIDE ↑' : 'REVEAL ↓';
+    }
+
+    // ─── Submission counter ───────────────────────────────────────────────────
+
+    let submissionCount = parseInt(localStorage.getItem(COUNT_KEY) || '0');
+    document.getElementById('counter').textContent = submissionCount.toLocaleString();
+
+    // ─── State ────────────────────────────────────────────────────────────────
+
+    let activeNum    = 0;
+    let activeMasked = '';
+
+    // ─── Main flow ────────────────────────────────────────────────────────────
+
+    function generateCard() {
+      const raw = document.getElementById('user-input').value.trim();
+      if (!raw) return;
+
+      // Hide any previous blocked notice
+      document.getElementById('blocked-notice').style.display = 'none';
+
+      // ── Moderation check ─────────────────────────────────────────────────
+      const { blocked, flags } = moderateContent(raw);
+
+      if (blocked) {
+        saveFlagged(raw, flags);
+        renderModerationLog();
+
+        // Show inline blocked message
+        const notice = document.getElementById('blocked-notice');
+        const reason = document.getElementById('blocked-reason-text');
+        const primary = flags[0].reason;
+        reason.textContent =
+          `${primary} This submission wasn't added to the dataset. ` +
+          `If this was a genuine experience, try rephrasing.`;
+        notice.style.display = 'block';
+        notice.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        return;
+      }
+
+      // ── Platform-safety masking ───────────────────────────────────────────
+      const { masked, changed } = maskText(raw);
+      activeMasked = masked;
+      activeNum    = Math.floor(10000 + Math.random() * 90000);
+
+      // ── Draw card ─────────────────────────────────────────────────────────
+      const canvas = document.getElementById('preview-canvas');
+      drawCard(canvas, masked, activeNum);
+
+      // ── Masked words notice ───────────────────────────────────────────────
+      const notice = document.getElementById('masked-notice');
+      notice.textContent = changed.length > 0
+        ? `*${changed.length} word${changed.length > 1 ? 's' : ''} masked automatically for platform safety: ${changed.join(', ')}. The original is saved to the dataset.`
+        : 'No words were automatically masked. The original is saved to the dataset.';
+
+      // ── Save clean submission ─────────────────────────────────────────────
+      const subs = JSON.parse(localStorage.getItem(SUBS_KEY) || '[]');
+      subs.push({ original: raw, masked, gap: changed, timestamp: new Date().toISOString(), num: activeNum });
+      localStorage.setItem(SUBS_KEY, JSON.stringify(subs));
+
+      submissionCount++;
+      localStorage.setItem(COUNT_KEY, submissionCount.toString());
+      document.getElementById('counter').textContent = submissionCount.toLocaleString();
+
+      // ── Show output ───────────────────────────────────────────────────────
+      const out = document.getElementById('output-section');
+      out.style.display = 'block';
+      out.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    // ─── Canvas card drawing ──────────────────────────────────────────────────
+
+    function drawCard(canvas, text, num) {
+      const ctx  = canvas.getContext('2d');
+      const W    = canvas.width;    // 1080
+      const H    = canvas.height;   // 1080
+      const PAD  = 80;
+      const GRID = 36;
+
+      // Background — very dark warm near-black
+      ctx.fillStyle = '#0c0907';
+      ctx.fillRect(0, 0, W, H);
+
+      // Graph-paper grid — subtle terracotta tint
+      ctx.strokeStyle = 'rgba(212, 130, 111, 0.06)';
+      ctx.lineWidth   = 1;
+      for (let x = 0; x <= W; x += GRID) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+      }
+      for (let y = 0; y <= H; y += GRID) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+      }
+
+      // ── Header: "Censhership Chronicles #XXXXX" ──────────────────────────
+      ctx.fillStyle = 'rgba(212, 130, 111, 0.65)';
+      ctx.font      = '500 30px "Courier New"';
+      ctx.textAlign = 'left';
+      ctx.fillText(`Censhership Chronicles #${num}`, PAD, PAD + 22);
+
+      // Rule under header
+      ctx.strokeStyle = 'rgba(212, 130, 111, 0.2)';
+      ctx.lineWidth   = 1;
+      ctx.beginPath();
+      ctx.moveTo(PAD, PAD + 46);
+      ctx.lineTo(W - PAD, PAD + 46);
+      ctx.stroke();
+
+      // ── Main text ────────────────────────────────────────────────────────
+      ctx.fillStyle   = '#f0e8e4';
+      const maxW      = W - PAD * 2;
+      const usableH   = H - PAD * 2 - 120;
+
+      const { fontSize, lines } = fitText(ctx, text, maxW, usableH);
+      ctx.font = `bold ${fontSize}px "Courier New"`;
+
+      const lineH   = fontSize * 1.28;
+      const blockH  = lines.length * lineH;
+      const startY  = PAD + 80 + (usableH - blockH) / 2 + fontSize;
+
+      ctx.textAlign = 'left';
+      lines.forEach((line, i) => {
+        ctx.fillText(line, PAD, startY + i * lineH);
+      });
+
+      // ── Footer ───────────────────────────────────────────────────────────
+      ctx.font      = '21px "Courier New"';
+      ctx.fillStyle = 'rgba(212, 130, 111, 0.35)';
+      ctx.textAlign = 'left';
+      ctx.fillText('*characters masked for platform safety', PAD, H - PAD + 6);
+      ctx.textAlign = 'right';
+      ctx.fillText('#MissingData', W - PAD, H - PAD + 6);
+    }
+
+    /** Largest font size where wrapped text fits in maxW × maxH. */
+    function fitText(ctx, text, maxW, maxH) {
+      const sizes = [108, 96, 84, 72, 60, 50, 42, 36, 30];
+      for (const size of sizes) {
+        ctx.font = `bold ${size}px "Courier New"`;
+        const lines  = wrapLines(ctx, text, maxW);
+        const blockH = lines.length * size * 1.28;
+        if (blockH <= maxH) return { fontSize: size, lines };
+      }
+      ctx.font = `bold 26px "Courier New"`;
+      return { fontSize: 26, lines: wrapLines(ctx, text, maxW) };
+    }
+
+    /** Word-wrap text into lines that fit within maxW pixels. */
+    function wrapLines(ctx, text, maxW) {
+      const all = [];
+      for (const para of text.split('\n')) {
+        let cur = '';
+        for (const word of para.split(' ')) {
+          const test = cur ? `${cur} ${word}` : word;
+          if (ctx.measureText(test).width > maxW && cur) {
+            all.push(cur);
+            cur = word;
+          } else {
+            cur = test;
+          }
+        }
+        if (cur) all.push(cur);
+      }
+      return all;
+    }
+
+    // ─── Download ─────────────────────────────────────────────────────────────
+
+    function downloadCard() {
+      const canvas = document.getElementById('preview-canvas');
+      const a = document.createElement('a');
+      a.download = `missing-data-${activeNum}.jpg`;
+      a.href = canvas.toDataURL('image/jpeg', 0.95);
+      a.click();
+    }
+
+    // ─── Copy caption ─────────────────────────────────────────────────────────
+
+    function copyCaption() {
+      navigator.clipboard.writeText(
+        'filing my missing data.\ntagging @_____ @_____ @_____  — add yours.\n#MissingData'
+      ).then(() => {
+        const btn  = document.getElementById('copy-caption-btn');
+        const orig = btn.textContent;
+        btn.textContent = 'COPIED ✓';
+        setTimeout(() => { btn.textContent = orig; }, 2000);
+      });
+    }
+
+    // ─── Admin panel ─────────────────────────────────────────────────────────
+
+    function initAdmin() {
+      if (window.location.hash !== '#admin') return;
+      document.getElementById('admin-panel').style.display = 'block';
+      renderAdminPanel();
+      setTimeout(() => document.getElementById('admin-panel').scrollIntoView({ behavior: 'smooth' }), 100);
+    }
+
+    function renderAdminPanel() {
+      const subs    = JSON.parse(localStorage.getItem(SUBS_KEY)    || '[]');
+      const flagged = JSON.parse(localStorage.getItem(FLAGGED_KEY) || '[]');
+
+      // Stats
+      const totalMasked = subs.reduce((acc, s) => acc + (s.gap ? s.gap.length : 0), 0);
+      document.getElementById('adm-total').textContent   = subs.length.toLocaleString();
+      document.getElementById('adm-blocked').textContent = flagged.length.toLocaleString();
+      document.getElementById('adm-masked').textContent  = totalMasked.toLocaleString();
+
+      // ── Clean submissions table ─────────────────────────────────────────────
+      const subsEl = document.getElementById('adm-subs-table');
+      if (subs.length === 0) {
+        subsEl.innerHTML = '<div class="admin-empty">No submissions yet.</div>';
+      } else {
+        subsEl.innerHTML = `
+          <table class="admin-table">
+            <thead><tr>
+              <th>Time</th><th>Original</th><th>Masked</th><th>Words masked</th><th>#</th>
+            </tr></thead>
+            <tbody>
+              ${[...subs].reverse().map(s => {
+                const t = new Date(s.timestamp).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+                return `<tr>
+                  <td class="admin-ts">${escapeHtml(t)}</td>
+                  <td class="admin-original" id="adm-orig-${s.num}"></td>
+                  <td class="admin-masked"   id="adm-mask-${s.num}"></td>
+                  <td class="admin-gap">${s.gap && s.gap.length ? escapeHtml(s.gap.join(', ')) : '—'}</td>
+                  <td class="admin-ts">${s.num}</td>
+                </tr>`;
+              }).join('')}
+            </tbody>
+          </table>`;
+        // Safely set text content to prevent XSS
+        [...subs].reverse().forEach(s => {
+          const o = document.getElementById(`adm-orig-${s.num}`);
+          const m = document.getElementById(`adm-mask-${s.num}`);
+          if (o) o.textContent = s.original;
+          if (m) m.textContent = s.masked;
+        });
+      }
+
+      // ── Flagged submissions table ───────────────────────────────────────────
+      const flagEl = document.getElementById('adm-flagged-table');
+      if (flagged.length === 0) {
+        flagEl.innerHTML = '<div class="admin-empty">No blocked submissions.</div>';
+      } else {
+        flagEl.innerHTML = `
+          <table class="admin-table">
+            <thead><tr>
+              <th>Time</th><th>Content</th><th>Reason(s)</th>
+            </tr></thead>
+            <tbody>
+              ${[...flagged].reverse().map(f => {
+                const t = new Date(f.timestamp).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+                return `<tr>
+                  <td class="admin-ts">${escapeHtml(t)}</td>
+                  <td class="admin-original" id="adm-flag-${f.id}"></td>
+                  <td class="admin-reason">${escapeHtml((f.reasons || []).join(' · '))}</td>
+                </tr>`;
+              }).join('')}
+            </tbody>
+          </table>`;
+        [...flagged].reverse().forEach(f => {
+          const el = document.getElementById(`adm-flag-${f.id}`);
+          if (el) el.textContent = f.text;
+        });
+      }
+    }
+
+    // ─── CSV export ───────────────────────────────────────────────────────────
+
+    function exportCSV(type) {
+      const isSubs = type === 'subs';
+      const data   = JSON.parse(localStorage.getItem(isSubs ? SUBS_KEY : FLAGGED_KEY) || '[]');
+      if (data.length === 0) { alert('Nothing to export yet.'); return; }
+
+      const esc = v => `"${String(v || '').replace(/"/g, '""')}"`;
+
+      const csv = isSubs
+        ? ['timestamp,card_number,original_text,masked_text,words_masked',
+            ...data.map(s => [s.timestamp, s.num, esc(s.original), esc(s.masked), esc((s.gap || []).join(', '))].join(','))
+          ].join('\n')
+        : ['timestamp,text,reasons',
+            ...data.map(f => [f.timestamp, esc(f.text), esc((f.reasons || []).join(' | '))].join(','))
+          ].join('\n');
+
+      const date = new Date().toISOString().split('T')[0];
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const a    = document.createElement('a');
+      a.href     = URL.createObjectURL(blob);
+      a.download = `missing-data-${isSubs ? 'submissions' : 'flagged'}-${date}.csv`;
+      a.click();
+    }
+
+    // ─── Admin: clear all data ────────────────────────────────────────────────
+
+    function adminClearAll() {
+      if (!confirm('Permanently delete ALL submissions and flagged content from this browser?\n\nThis cannot be undone.')) return;
+      localStorage.removeItem(SUBS_KEY);
+      localStorage.removeItem(FLAGGED_KEY);
+      localStorage.removeItem(COUNT_KEY);
+      submissionCount = 0;
+      document.getElementById('counter').textContent = '0';
+      renderModerationLog();
+      renderAdminPanel();
+    }
+
+    // ─── Init ─────────────────────────────────────────────────────────────────
+
+    renderModerationLog();
+    initAdmin();
+
+    // Re-trigger admin if hash changes without a reload
+    window.addEventListener('hashchange', () => {
+      if (window.location.hash === '#admin') {
+        document.getElementById('admin-panel').style.display = 'block';
+        renderAdminPanel();
+        document.getElementById('admin-panel').scrollIntoView({ behavior: 'smooth' });
+      }
+    });
+
+  </script>
+</body>
+</html>
